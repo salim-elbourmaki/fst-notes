@@ -1,6 +1,12 @@
 services:
   api:
-    build: ./backend
+    build:
+      context: ./backend
+      network: ${FST_BUILD_NETWORK:-default}
     env_file: ./backend/.env
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    read_only: true
