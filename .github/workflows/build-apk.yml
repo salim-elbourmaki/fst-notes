@@ -4,9 +4,29 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['app/**', '.github/workflows/build-apk.yml']
+    paths: ['app/**', 'backend/**', '.github/workflows/build-apk.yml']
+
+permissions:
+  contents: read
 
 jobs:
+  audit:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [app, backend]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Audit production dependencies
+        working-directory: ${{ matrix.project }}
+        run: npm audit --omit=dev --audit-level=high
+
   android:
     runs-on: ubuntu-latest
     defaults:
@@ -14,6 +34,17 @@ jobs:
         working-directory: app
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Reject tracked secrets and distribution keys
+        working-directory: .
+        run: |
+          files=$(git ls-files -- '*.jks' '*.keystore' '*.p12' '*.pfx' '*.key' '*.pem' '.env' '*/.env' '*/release.properties' '*/keystore.properties' ':!app/android/app/debug.keystore')
+          if [ -n "$files" ]; then
+            echo "::error::Un fichier de configuration sensible ou une clé est suivi par Git."
+            exit 1
+          fi
 
       - uses: actions/setup-node@v4
         with:
@@ -25,16 +56,20 @@ jobs:
           java-version: 17
 
       - name: Accept Android SDK licenses
-        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
 
       - name: Install JS dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-fund
 
-      - name: Build release APK (Hermes)
+      - name: Build unsigned verification APK (Hermes and R8)
         working-directory: app/android
-        run: ./gradlew assembleRelease --no-daemon
+        run: |
+          ./gradlew assembleRelease --no-daemon
+          test -s app/build/outputs/apk/release/app-release-unsigned.apk
+          test -s app/build/outputs/mapping/release/mapping.txt
 
       - uses: actions/upload-artifact@v4
         with:
-          name: fst-notes-apk
-          path: app/android/app/build/outputs/apk/release/app-release.apk
+          name: fst-notes-release-unsigned-verification
+          path: app/android/app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error

@@ -1,0 +1,75 @@
+name: Security
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  secrets:
+    name: Gitleaks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Scan Git history with Gitleaks 8.30.1
+        env:
+          GITLEAKS_CONFIG_TOML: |
+            [extend]
+            useDefault = true
+
+            [[rules]]
+            id = "fst-credentials"
+            description = "Affectation littérale d'un secret FST"
+            regex = '''(?i)\b(?:JWT_SECRET|ADMIN_API_KEY)["\x27]?[ \t]*[:=][ \t]*["\x27]?([a-z0-9._/+@!$%=-]{6,})'''
+            secretGroup = 1
+
+            [[rules.allowlists]]
+            regexTarget = "secret"
+            regexes = ['''^process\.env\.(JWT_SECRET|ADMIN_API_KEY)$''']
+
+            [[rules.allowlists]]
+            description = "Variables JS de test (faux positifs confirmes)"
+            condition = "AND"
+            paths = ['''^backend/test/security\.test\.js$''']
+            regexTarget = "line"
+            regexes = [
+              '''(?m)^[ \t]*JWT_SECRET[:][ ]+secret,$''',
+              '''(?m)^[ \t]*await assert\.rejects\(createApp\(\{ \.\.\.env, JWT_SECRET[:][ ]+invalid \}\), /JWT_SECRET/\);$'''
+            ]
+        run: |
+          test -s "$GITHUB_WORKSPACE/.gitleaksignore"
+          docker run --rm --network none --read-only --cap-drop ALL \
+            --security-opt no-new-privileges --tmpfs /tmp \
+            -v "$GITHUB_WORKSPACE/.git:/repo/.git:ro" -w /repo \
+            -v "$GITHUB_WORKSPACE/.gitleaksignore:/repo/.gitleaksignore:ro" \
+            -e GITLEAKS_CONFIG_TOML -e GIT_CONFIG_COUNT=1 \
+            -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo \
+            ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
+            git --log-opts="--all --full-history -m" --redact=100 \
+            --ignore-gitleaks-allow --no-banner --no-color .
+
+  audit:
+    name: npm audit (${{ matrix.project }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [app, backend]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Audit production dependencies
+        working-directory: ${{ matrix.project }}
+        run: npm audit --omit=dev --audit-level=high
