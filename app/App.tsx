@@ -3,36 +3,67 @@
  *
  * @format
  */
-import React, { useEffect, useState } from 'react';
-import { Alert, Linking, Pressable, ScrollView, StatusBar, StyleSheet, Text, TextInput, View } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StatusBar, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import * as api from './src/api';
 
-// Lien de configuration envoyé par la scolarité : fstnotes://config?server=http://...
-async function handleLink(url: string | null | undefined) {
-  const match = url && /^fstnotes:\/\/config\?server=(.+)$/.exec(url);
-  if (match) {
-    await api.setServer(decodeURIComponent(match[1]));
-    Alert.alert('Configuration', 'Serveur mis à jour.');
-  }
-}
-
 export default function App() {
   const [user, setUser] = useState<api.User | null>(null);
+  const [busy, setBusy] = useState(true);
+
+  const onExpired = useCallback((error: api.SessionExpired) => {
+    setUser(null);
+    if (error.cleanupFailed) {
+      Alert.alert('Stockage sécurisé', 'Impossible de confirmer la suppression locale du jeton.');
+    }
+  }, []);
 
   useEffect(() => {
-    api.currentUser().then(setUser);
-    Linking.getInitialURL().then(handleLink);
-    const sub = Linking.addEventListener('url', ({ url }) => handleLink(url));
-    return () => sub.remove();
-  }, []);
+    let active = true;
+    api.currentUser().then(profile => {
+      if (active) {
+        setUser(profile);
+      }
+    }).catch(error => {
+      if (!active) {
+        return;
+      }
+      if (error instanceof api.SessionExpired) {
+        onExpired(error);
+      } else {
+        Alert.alert('Session indisponible', 'Vérifiez votre connexion et le stockage sécurisé.');
+      }
+    }).finally(() => {
+      if (active) {
+        setBusy(false);
+      }
+    });
+    return () => { active = false; };
+  }, [onExpired]);
+
+  const logout = async () => {
+    setBusy(true);
+    try {
+      if (!(await api.logout())) {
+        Alert.alert('Déconnexion locale', 'La révocation à distance n’a pas pu être confirmée.');
+      }
+    } catch {
+      Alert.alert('Stockage sécurisé', 'Impossible de confirmer la suppression locale du jeton.');
+    } finally {
+      setUser(null);
+      setBusy(false);
+    }
+  };
 
   return (
     <SafeAreaProvider>
       <StatusBar barStyle="light-content" />
       <SafeAreaView style={styles.fill}>
-        {user ? (
-          <GradesScreen user={user} onLogout={async () => { await api.logout(); setUser(null); }} />
+        {busy ? (
+          <ActivityIndicator color="#fff" />
+        ) : user ? (
+          <GradesScreen user={user} onLogout={logout} onExpired={onExpired} />
         ) : (
           <LoginScreen onLogin={setUser} />
         )}
@@ -44,16 +75,17 @@ export default function App() {
 function LoginScreen({ onLogin }: { onLogin: (u: api.User) => void }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [server, setServer] = useState('');
-
-  useEffect(() => { api.getServer().then(setServer); }, []);
+  const [pending, setPending] = useState(false);
 
   const submit = async () => {
+    setPending(true);
     try {
-      await api.setServer(server.trim());
       onLogin(await api.login(email.trim(), password));
-    } catch (e: any) {
-      Alert.alert('Connexion impossible', e.message || 'Serveur injoignable');
+    } catch {
+      Alert.alert('Connexion impossible', 'Vérifiez vos identifiants et votre connexion.');
+    } finally {
+      setPassword('');
+      setPending(false);
     }
   };
 
@@ -66,9 +98,7 @@ function LoginScreen({ onLogin }: { onLogin: (u: api.User) => void }) {
         <TextInput style={styles.input} value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
         <Text style={styles.label}>Mot de passe</Text>
         <TextInput style={styles.input} value={password} onChangeText={setPassword} secureTextEntry />
-        <Text style={styles.label}>Serveur</Text>
-        <TextInput style={styles.input} value={server} onChangeText={setServer} autoCapitalize="none" />
-        <Pressable style={styles.button} onPress={submit}>
+        <Pressable style={styles.button} disabled={pending} onPress={submit}>
           <Text style={styles.buttonText}>Se connecter</Text>
         </Pressable>
       </View>
@@ -76,30 +106,49 @@ function LoginScreen({ onLogin }: { onLogin: (u: api.User) => void }) {
   );
 }
 
-function GradesScreen({ user, onLogout }: { user: api.User; onLogout: () => void }) {
+function GradesScreen({ user, onLogout, onExpired }: {
+  user: api.User;
+  onLogout: () => void;
+  onExpired: (error: api.SessionExpired) => void;
+}) {
   const [grades, setGrades] = useState<api.Grade[]>([]);
 
   useEffect(() => {
-    api.getGrades(user.id).then(setGrades).catch((e) => Alert.alert('Erreur', e.message));
-  }, [user.id]);
+    let active = true;
+    api.getGrades().then(result => {
+      if (active) {
+        setGrades(result);
+      }
+    }).catch(error => {
+      if (!active) {
+        return;
+      }
+      if (error instanceof api.SessionExpired) {
+        onExpired(error);
+      } else {
+        Alert.alert('Erreur', 'Les notes sont indisponibles.');
+      }
+    });
+    return () => { active = false; };
+  }, [onExpired]);
 
   const avg = grades.length ? grades.reduce((s, g) => s + g.note, 0) / grades.length : 0;
 
   return (
-    <View style={[styles.fill, { backgroundColor: '#F4F6FA' }]}>
+    <View style={styles.grades}>
       <View style={styles.header}>
         <Text style={styles.headerTitle}>{user.name}</Text>
-        <Pressable onPress={onLogout}><Text style={styles.headerBtn}>Déconnexion</Text></Pressable>
+        <Pressable testID="logout" onPress={onLogout}><Text style={styles.headerBtn}>Déconnexion</Text></Pressable>
       </View>
-      <ScrollView contentContainerStyle={{ padding: 16 }}>
-        <View style={[styles.card, { alignItems: 'center' }]}>
+      <ScrollView contentContainerStyle={styles.content}>
+        <View style={[styles.card, styles.center]}>
           <Text style={styles.label}>Moyenne générale</Text>
           <Text style={styles.avg}>{avg.toFixed(2)} / 20</Text>
         </View>
         {grades.map((g) => (
           <View key={g.module} style={[styles.card, styles.row]}>
             <Text style={styles.module}>{g.module}</Text>
-            <Text style={[styles.note, { color: g.note >= 10 ? '#1E7B4D' : '#B3261E' }]}>{g.note}</Text>
+            <Text style={[styles.note, g.note >= 10 ? styles.pass : styles.fail]}>{g.note}</Text>
           </View>
         ))}
       </ScrollView>
@@ -108,6 +157,11 @@ function GradesScreen({ user, onLogout }: { user: api.User; onLogout: () => void
 }
 
 const styles = StyleSheet.create({
+  grades: { flex: 1, backgroundColor: '#F4F6FA' },
+  content: { padding: 16 },
+  center: { alignItems: 'center' },
+  pass: { color: '#1E7B4D' },
+  fail: { color: '#B3261E' },
   fill: { flex: 1, backgroundColor: '#0E4D64' },
   login: { flexGrow: 1, justifyContent: 'center', padding: 20 },
   brand: { fontSize: 34, fontWeight: '800', color: '#fff', textAlign: 'center' },
