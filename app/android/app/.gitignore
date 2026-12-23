@@ -1,0 +1,8 @@
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.pem
+*.key
+release.properties
+keystore.properties

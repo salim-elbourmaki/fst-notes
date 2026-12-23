@@ -54,10 +54,30 @@ react {
     autolinkLibrariesWithApp()
 }
 
-/**
- * Set this to true to Run Proguard on Release builds to minify the Java bytecode.
- */
-def enableProguardInReleaseBuilds = false
+// Sans identifiants, assembleRelease produit uniquement un APK de vérification.
+def releaseProperties = new Properties()
+def externalProperties = new File(System.getProperty("user.home"), ".config/fst-notes/release.properties")
+if (externalProperties.isFile()) {
+    externalProperties.withInputStream { releaseProperties.load(it) }
+}
+def credentials = ["STORE_FILE", "STORE_PASSWORD", "KEY_ALIAS", "KEY_PASSWORD"].collectEntries { suffix ->
+    def name = "FST_RELEASE_" + suffix
+    [(suffix): providers.environmentVariable(name).getOrElse(releaseProperties.getProperty(name, ""))]
+}
+def signRelease = credentials.values().any { !it.isEmpty() }
+def releaseStore = new File(credentials.STORE_FILE)
+if (signRelease) {
+    if (credentials.values().any { it.trim().isEmpty() }) {
+        throw new GradleException("Signature release incomplète : renseigner les quatre paramètres FST_RELEASE_*.")
+    }
+    def repo = rootProject.projectDir.parentFile.parentFile.canonicalFile.toPath()
+    if (!releaseStore.isAbsolute() || !releaseStore.isFile() ||
+            releaseStore.canonicalFile.toPath().startsWith(repo) ||
+            releaseStore.canonicalFile.name.equalsIgnoreCase("debug.keystore") ||
+            credentials.KEY_ALIAS.equalsIgnoreCase("androiddebugkey")) {
+        throw new GradleException("La signature release exige une clé dédiée et un fichier absolu hors dépôt.")
+    }
+}
 
 /**
  * The preferred build flavor of JavaScriptCore (JSC)
@@ -86,6 +106,14 @@ android {
         versionName "1.0"
     }
     signingConfigs {
+        if (signRelease) {
+            release {
+                storeFile releaseStore
+                storePassword credentials.STORE_PASSWORD
+                keyAlias credentials.KEY_ALIAS
+                keyPassword credentials.KEY_PASSWORD
+            }
+        }
         debug {
             storeFile file('debug.keystore')
             storePassword 'android'
@@ -98,10 +126,11 @@ android {
             signingConfig signingConfigs.debug
         }
         release {
-            // Caution! In production, you need to generate your own keystore file.
-            // see https://reactnative.dev/docs/signed-apk-android.
-            signingConfig signingConfigs.debug
-            minifyEnabled enableProguardInReleaseBuilds
+            if (signRelease) {
+                signingConfig signingConfigs.release
+            }
+            minifyEnabled true
+            shrinkResources true
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
         }
     }
