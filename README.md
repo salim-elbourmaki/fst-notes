@@ -1,49 +1,74 @@
-# FST Notes
+<h1 align="center">FST Notes</h1>
 
-Application Android de consultation des notes (React Native 0.88.1 et Hermes)
-et API Express 5 sous Node.js 22. Le binôme a corrigé onze constats sur la
-version pédagogique initiale. Les essais sur appareil restent à compléter.
+<p align="center">
+  <strong>Audit et remédiation d’une application Android de consultation des notes</strong><br>
+  React Native 0.88.1 · Hermes · Express 5 · Node.js 22
+</p>
 
-> **Charte éthique du mini-projet**
->
-> Les manipulations sont limitées à FST Notes en laboratoire isolé, avec
-> des données fictives, dans le respect des lois marocaines 07-03, 09-08 et
-> 05-20. La décompilation, l'interception et l'instrumentation d'applications
-> tierces sont exclues de ce travail. Ne publiez ni secrets, ni jetons, ni
-> captures contenant des données personnelles. Gardez l'API hors des réseaux ouverts.
+<p align="center">
+  <img src="https://raw.githubusercontent.com/tandpfun/skill-icons/7f7e691e71aec64e8354bf697835e009d1ad80f8/icons/React-Dark.svg" alt="React Native" title="React Native" width="42" height="42">
+  <img src="https://raw.githubusercontent.com/tandpfun/skill-icons/7f7e691e71aec64e8354bf697835e009d1ad80f8/icons/TypeScript.svg" alt="TypeScript" title="TypeScript" width="42" height="42">
+  <img src="https://raw.githubusercontent.com/tandpfun/skill-icons/7f7e691e71aec64e8354bf697835e009d1ad80f8/icons/Kotlin-Dark.svg" alt="Kotlin" title="Kotlin" width="42" height="42">
+  <img src="https://raw.githubusercontent.com/tandpfun/skill-icons/7f7e691e71aec64e8354bf697835e009d1ad80f8/icons/AndroidStudio-Dark.svg" alt="Android Studio" title="Android Studio" width="42" height="42">
+  <img src="https://raw.githubusercontent.com/tandpfun/skill-icons/7f7e691e71aec64e8354bf697835e009d1ad80f8/icons/Gradle-Dark.svg" alt="Gradle" title="Gradle" width="42" height="42">
+  <img src="https://raw.githubusercontent.com/tandpfun/skill-icons/7f7e691e71aec64e8354bf697835e009d1ad80f8/icons/NodeJS-Dark.svg" alt="Node.js" title="Node.js" width="42" height="42">
+  <img src="https://raw.githubusercontent.com/tandpfun/skill-icons/7f7e691e71aec64e8354bf697835e009d1ad80f8/icons/ExpressJS-Dark.svg" alt="Express" title="Express" width="42" height="42">
+  <img src="https://raw.githubusercontent.com/tandpfun/skill-icons/7f7e691e71aec64e8354bf697835e009d1ad80f8/icons/Docker.svg" alt="Docker" title="Docker" width="42" height="42">
+  <img src="https://raw.githubusercontent.com/tandpfun/skill-icons/7f7e691e71aec64e8354bf697835e009d1ad80f8/icons/Jest.svg" alt="Jest" title="Jest" width="42" height="42">
+  <img src="https://raw.githubusercontent.com/tandpfun/skill-icons/7f7e691e71aec64e8354bf697835e009d1ad80f8/icons/GithubActions-Dark.svg" alt="GitHub Actions" title="GitHub Actions" width="42" height="42">
+</p>
 
-```
-app/       Application React Native (Android)
-backend/   API Express (port 3000)
-```
+<p align="center">
+  <a href="https://github.com/salim-elbourmaki/fst-notes/actions/workflows/security.yml"><img alt="Contrôles de sécurité sur main" src="https://github.com/salim-elbourmaki/fst-notes/actions/workflows/security.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/salim-elbourmaki/fst-notes/actions/workflows/build-apk.yml"><img alt="Compilation Android sur main" src="https://github.com/salim-elbourmaki/fst-notes/actions/workflows/build-apk.yml/badge.svg?branch=main"></a>
+</p>
 
-## Prérequis
+<p align="center">
+  <a href="docs/rapport_projet_fst-notes_secu-mobile.pdf"><strong>Lire le rapport PDF</strong></a> ·
+  <a href="#installation">Installation</a> ·
+  <a href="#comptes">Comptes de test</a> ·
+  <a href="#securite">Corrections</a> ·
+  <a href="#verification">Tests et CI</a>
+</p>
 
-- Node.js 22 (22.13.0 ou plus récent dans cette version majeure), npm et Bash.
-- Pour Android, Android Studio, un JDK compatible avec Gradle (17 en CI,
-  21 lors du build local), Android SDK avec Platform 37 et Build-Tools 37.0.0,
-  Platform-Tools (`adb`) et un émulateur. Configurez `ANDROID_HOME`.
-- Docker et Docker Compose v2 ou supérieur pour le lancement conteneurisé.
-  Les commandes locales de configuration du compte admin utilisent Node.js.
+Un étudiant consulte ses propres notes. Un administrateur peut exporter les dossiers.
+**L’API décide des droits à partir de la session vérifiée.** Changer un identifiant
+dans une requête ne suffit pas pour accéder au relevé d’un autre étudiant.
 
-Lancez les commandes depuis la racine du dépôt, sauf indication contraire.
-Choisissez une seule instance de l'API sur le port 3000.
+Ce projet en binôme documente **11 constats** sur une application pédagogique
+volontairement vulnérable. Le [rapport](docs/rapport_projet_fst-notes_secu-mobile.pdf)
+relie chaque constat aux contrôles OWASP MASVS et au Mobile Top 10 2024.
 
-## Synthèse des corrections
+| Pour explorer le projet | Où aller |
+| --- | --- |
+| Client Android | [Écrans](app/App.tsx) · [Appels API](app/src/api.ts) · [Stockage de session](app/src/session.ts) |
+| Serveur et droits d’accès | [API Express](backend/src/server.js) · [Tests de sécurité](backend/test/security.test.js) |
+| Déploiement et contrôles | [Docker Compose](docker-compose.yml) · [GitHub Actions](.github/workflows/) |
 
-| Constats | Décision et résultat |
-|---|---|
-| FST-003, FST-007 | L'API sélectionne le dossier selon l'identité authentifiée et réserve l'export au rôle administratif. |
-| FST-005, FST-006 | Les secrets historiques ont été renouvelés ou retirés. Le client ne reçoit plus de clé administrative. |
-| FST-009, FST-011 | Le serveur vérifie les JWT, limite leur durée à 15 minutes et peut révoquer une session. Les dépendances sont verrouillées. |
-| FST-001, FST-008 | Le jeton passe par Keychain, le profil reste en mémoire et les anciennes entrées sont supprimées. |
-| FST-002, FST-004 | L'origine est fixe par variante. La release exige HTTPS et les liens de reconfiguration sont supprimés. |
-| FST-010 | La signature de distribution est séparée du debug. R8 et la réduction de ressources sont activés. |
+> [!IMPORTANT]
+> **Laboratoire isolé et données fictives uniquement.** La charte du projet limite
+> les manipulations à FST Notes, dans le respect des lois marocaines 07-03, 09-08
+> et 05-20. Toute analyse d’une application tierce sans autorisation écrite est exclue.
+> Gardez les secrets, jetons, clés et captures contenant des données personnelles hors du dépôt.
 
-## 1. Lancer l'API
+<a id="installation"></a>
 
-Prérequis : Node.js 22. Le serveur charge `backend/.env` au démarrage.
-Ne réutilisez pas les secrets de l'archive. Le fichier local est ignoré par Git.
+## Démarrer sur un émulateur Android
+
+Les commandes utilisent Bash. Ouvrez chaque terminal à la racine du dépôt.
+Le parcours conseillé utilise Docker pour l’API et un APK **Debug** pour l’émulateur.
+
+| Outil | Configuration |
+| --- | --- |
+| Node.js et npm | Node.js 22 à partir de 22.13.0, y compris pour initialiser les comptes avec Docker |
+| Android | Android Studio, SDK Platform 37, Build-Tools 37.0.0, Platform-Tools (`adb`), `ANDROID_HOME` et un émulateur |
+| Java | JDK 17 en CI, JDK 21 utilisé pour la compilation locale |
+| Conteneurs | Docker et Docker Compose v2 ou ultérieur, facultatifs si vous lancez l’API directement avec Node.js |
+
+### 1. Préparer la configuration locale
+
+Installez les dépendances de l’API. Les tests créent des clés éphémères et peuvent
+s’exécuter avant la création du fichier `backend/.env`.
 
 ```bash
 cd backend
@@ -51,15 +76,15 @@ npm ci
 npm test
 ```
 
-### Configuration initiale et remplacement du mot de passe administrateur
+<details>
+<summary><strong>Étape obligatoire au premier lancement · Initialiser le compte administrateur et la clé JWT</strong></summary>
 
-Depuis `backend/`, sous Bash, exécutez le bloc suivant pour une nouvelle
-installation ou pour définir votre propre mot de passe administrateur.
-Choisissez un mot de passe unique de 16 caractères minimum et 72 octets maximum.
-La saisie reste masquée. La commande conserve la clé JWT si elle existe déjà,
-et en génère une de 32 octets aléatoires pour une nouvelle installation.
-L'adresse administrative par défaut est `admin@fstt.lab`. Chaque instance
-du laboratoire possède un compte administratif à réserver à une seule personne.
+Depuis `backend/`, exécutez le bloc Bash ci-dessous à la première installation
+ou pour remplacer le mot de passe administrateur. Choisissez un mot de passe
+unique de 16 caractères minimum et de 72 octets maximum. La saisie reste masquée.
+
+Le script génère 32 octets aléatoires si la clé JWT est vide et conserve la clé
+existante dans les autres cas. Le compte administratif du laboratoire est individuel.
 
 ```bash
 (
@@ -86,78 +111,60 @@ du laboratoire possède un compte administratif à réserver à une seule person
     fs.renameSync(".env.tmp", ".env");
   '
 )
-npm start
 ```
 
 Pour renouveler la clé JWT, videz uniquement la valeur de `JWT_SECRET` dans le
-fichier local avant de relancer cette procédure. Redémarrez le serveur après
-tout changement. Le fichier `.env.example` doit rester sans secret.
+fichier local, relancez le bloc et redémarrez le serveur. Ne renseignez jamais de
+valeur privée dans [le modèle](backend/.env.example).
 
-### Docker local
+</details>
 
-Après configuration de `backend/.env` pour le laboratoire
-(`NODE_ENV=development`, port 3000, variables TLS vides), arrêtez l'API
-lancée par `npm start` avant d'exécuter ces commandes depuis la racine.
+### 2. Lancer une seule instance de l’API
+
+**Avec Docker**, depuis la racine dans un autre terminal, gardez
+`NODE_ENV=development`, le port 3000 et les deux variables TLS vides.
 
 ```bash
 docker compose config --quiet
-docker compose build
-docker compose up -d --wait
+docker compose up -d --build --wait
 docker compose ps
 ```
 
-Si le DNS du réseau de construction Docker ne résout pas le registre npm
-(`EAI_AGAIN`) alors que l'hôte y accède, sous Linux vous pouvez exécuter
-`FST_BUILD_NETWORK=host docker compose build` pour ce projet de confiance.
-Cette option donne aux étapes de construction accès au réseau de l'hôte.
-Elle ne modifie ni le réseau du conteneur lancé ni les ports publiés.
+Le conteneur s’exécute avec l’utilisateur `node`, sans capacités Linux et sans
+élévation de privilèges. Son système de fichiers racine est en lecture seule.
+Docker publie le port sur `127.0.0.1:3000` et vérifie la route `/health`.
 
-Le port est publié uniquement sur `127.0.0.1:3000`. L'émulateur Android
-utilise `10.0.2.2:3000`. Le conteneur s'exécute sous l'utilisateur `node`,
-sans capacités Linux, avec un système de fichiers en lecture seule et sans
-élévation de privilèges. Docker contrôle `/health` en HTTP dans le conteneur.
-Ce profil Compose est réservé au développement local. Les variables de
-`backend/.env` sont injectées au démarrage et exclues du contexte de build.
-Évitez de publier la sortie détaillée de `docker compose config`, qui peut
-contenir les valeurs résolues.
+<details>
+<summary>Alternative Node.js et dépannage Docker</summary>
 
-Vérification : ouvrir http://localhost:3000/health
+Pour lancer directement l’API sans Docker, depuis la racine, exécutez
+`npm --prefix backend start`. Le serveur charge `backend/.env`. Réservez ce mode
+à un réseau de laboratoire isolé. Si le conteneur occupe le port, arrêtez-le
+d’abord avec `docker compose down`.
 
-### Sessions et autorisations
+Si Docker échoue avec `EAI_AGAIN` alors que l’hôte résout le registre npm,
+vous pouvez utiliser `FST_BUILD_NETWORK=host docker compose build` sous Linux
+pour ce projet de confiance, puis `docker compose up -d --wait`.
+Seule la construction accède alors au réseau de l’hôte.
 
-Après `POST /api/login`, les requêtes authentifiées utilisent un jeton Bearer
-valable 15 minutes. Les sessions sont propres au processus, en mémoire.
-Le redémarrage déconnecte tous les utilisateurs. Pour le laboratoire, lancez
-une seule instance. La connexion est limitée à 20 échecs par adresse IP sur
-15 minutes. Les tests utilisent des clés éphémères indépendantes de `.env`.
+La configuration locale est injectée au démarrage et exclue du contexte de
+construction. Évitez de publier la sortie de `docker compose config` sans
+`--quiet`, car elle peut contenir des valeurs confidentielles.
 
-| Route | Comportement |
-|---|---|
-| `GET /api/me` | Profil de la session active |
-| `GET /api/me/grades` | Notes du seul étudiant connecté |
-| `GET /api/students/:id/grades` | Compatibilité mobile, 200 si propriétaire, 403 si autre identifiant valide, 400 si format invalide |
-| `GET /api/admin/export` | Export des étudiants réservé au rôle administratif |
-| `POST /api/logout` | Révocation de la session courante, réponse 204 |
+</details>
 
-Une session manquante, invalide, expirée ou révoquée entraîne une réponse 401.
-Le client corrigé ne conserve que le jeton dans le stockage sécurisé de
-react-native-keychain. Il recharge le profil avec `GET /api/me` et les notes
-avec `GET /api/me/grades`. Au démarrage il supprime les anciennes entrées
-AsyncStorage, y compris l'ancienne adresse de l'API. Reconnectez-vous après
-la migration. La déconnexion tente de révoquer la session avant de supprimer
-le jeton local. Hors ligne, la session distante peut rester active jusqu'à
-son expiration. Une panne temporaire pendant la consultation conserve le jeton.
+**Vérification depuis l’hôte** — La commande suivante doit répondre `{"status":"ok"}`.
 
-## 2. Installer l'application
+```bash
+curl -fsS http://127.0.0.1:3000/health
+```
 
-L'APK fourni par l'enseignant correspond à la version initiale. Pour tester les
-corrections, reconstruisez l'application avec ses modules natifs.
+### 3. Installer et ouvrir l’application
 
-### Émulateur Android en debug
+Utilisez le code corrigé de ce dépôt. L’APK initial fourni pour l’audit correspond
+à la version antérieure aux corrections.
 
-Démarrez l'API avec `NODE_ENV=development` et les deux variables TLS vides.
-Réservez le réseau au laboratoire. Depuis la racine, avec un émulateur ouvert,
-exécutez dans un terminal :
+**Terminal Metro** — Laissez le serveur JavaScript ouvert.
 
 ```bash
 cd app
@@ -165,29 +172,103 @@ npm ci
 npm start
 ```
 
-Dans un second terminal, depuis la racine :
+**Terminal Android** — Ouvrez un seul émulateur et vérifiez que son état est
+`device` avant de lancer l’installation.
 
 ```bash
+adb devices
 cd app
 npm run android
 ```
 
-Pour compiler puis installer explicitement l'APK debug, laissez Metro ouvert
-et exécutez ces commandes depuis la racine avec un seul émulateur connecté.
+<details>
+<summary>Compilation et installation manuelles sur une machine à mémoire limitée</summary>
+
+Après `npm ci` dans `app/`, vous pouvez compiler avant d’ouvrir l’émulateur.
+Depuis la racine du dépôt, limitez le nombre de tâches parallèles.
 
 ```bash
-adb devices
-(cd app/android && ./gradlew assembleDebug)
-adb install -r app/android/app/build/outputs/apk/debug/app-debug.apk
-adb reverse tcp:8081 tcp:8081
-adb shell am start -n ma.fst.notes/.MainActivity
+(cd app/android && ./gradlew assembleDebug --no-daemon --max-workers=1)
 ```
 
-Le client debug utilise `http://10.0.2.2:3000`. La politique Android autorise
-HTTP uniquement pour `10.0.2.2`, `localhost` et `127.0.0.1`, sans sous-domaines.
-La variante release interdit HTTP, y compris en boucle locale.
+Démarrez ensuite l’émulateur et Metro. Utilisez `npm start -- --max-workers 1` depuis
+`app/` pour limiter la mémoire utilisée par Metro. Dans un autre terminal,
+depuis la racine, installez l’APK puis lancez l’activité principale.
 
-### HTTPS et release
+```bash
+adb -e install -r app/android/app/build/outputs/apk/debug/app-debug.apk
+adb -e reverse tcp:8081 tcp:8081
+adb -e shell am start -n ma.fst.notes/.MainActivity
+```
+
+</details>
+
+<a id="comptes"></a>
+
+### 4. Se connecter avec un compte de test
+
+Les trois comptes étudiants ci-dessous sont publics et fictifs. Utilisez-les
+uniquement dans le laboratoire. Les données sont réinitialisées au redémarrage de l’API.
+
+| E-mail | Mot de passe |
+|---|---|
+| yassine.idrissi@etu.fstt.lab | Etudiant1! |
+| imane.tazi@etu.fstt.lab | Etudiant2! |
+| omar.chraibi@etu.fstt.lab | Etudiant3! |
+
+**Parcours de vérification.** Consultez les notes, fermez l’application et relancez-la
+pendant la durée de validité de la session. Le relevé doit réapparaître.
+Déconnectez-vous et relancez l’application. Le formulaire doit rester vide.
+
+<a id="securite"></a>
+
+## Corrections de sécurité
+
+| Constats | Décision ou protection | Mise en œuvre |
+| --- | --- | --- |
+| FST-003 · FST-007 | L’API sélectionne le dossier du titulaire et réserve l’export au rôle administratif. | [Autorisation](backend/src/server.js) |
+| FST-005 · FST-006 | La clé JWT a été renouvelée. L’API abandonne la clé administrative partagée et le client ne l’embarque plus. | [Configuration](backend/.env.example) · [Client](app/src/api.ts) |
+| FST-009 · FST-011 | L’API vérifie les JWT, limite leur durée à 15 minutes et révoque les sessions. Les versions npm sont verrouillées. | [Tests](backend/test/security.test.js) · [Dépendances](backend/package-lock.json) |
+| FST-001 · FST-008 | Keychain conserve le jeton. Le profil reste en mémoire et les anciennes entrées AsyncStorage sont supprimées. | [Session](app/src/session.ts) |
+| FST-002 · FST-004 | L’origine est fixe par variante. Le champ serveur et le lien de reconfiguration ont été retirés. | [Origine](app/src/config.ts) · [Manifeste](app/android/app/src/main/AndroidManifest.xml) |
+| FST-010 | La signature de distribution est distincte de celle de développement. R8 et la réduction de ressources sont activés en Release. | [Gradle](app/android/app/build.gradle) |
+
+### Sessions et contrôle d’accès
+
+La connexion est limitée à 20 échecs par adresse IP sur 15 minutes.
+Le serveur conserve les sessions en mémoire. Son redémarrage déconnecte tous les
+utilisateurs. Une route protégée renvoie `401` lorsque la session est absente,
+invalide, expirée ou révoquée.
+
+| Méthode et route | Comportement |
+| --- | --- |
+| `GET /health` | Disponibilité du service |
+| `POST /api/login` | Authentification et émission d’un jeton Bearer |
+| `GET /api/me` | Profil associé à la session active |
+| `GET /api/me/grades` | Notes de l’étudiant connecté |
+| `GET /api/students/:id/grades` | `200` pour le titulaire, `403` pour un autre identifiant valide, `400` pour un format invalide |
+| `GET /api/admin/export` | Export réservé à l’administration, `403` pour une session étudiante |
+| `POST /api/logout` | Révocation de la session courante et réponse `204` |
+
+Après une migration, reconnectez-vous. Le client recharge le profil et les notes
+depuis le serveur. Une réponse `401` clôt la session concernée. Une panne réseau
+pendant la consultation conserve le jeton. À la déconnexion, le client tente la
+révocation puis le nettoyage local, même hors ligne. Si l’API est inaccessible,
+la session distante peut rester valide jusqu’à son expiration.
+
+## Android et signature
+
+| Variante | Origine de l’API dans le laboratoire | Politique réseau | APK |
+| --- | --- | --- | --- |
+| Debug | `http://10.0.2.2:3000` | [HTTP limité à trois adresses](app/android/app/src/debug/res/xml/network_security_config.xml) | Clé de développement, Metro requis |
+| Release | `https://10.0.2.2:3000` | [HTTP interdit](app/android/app/src/main/res/xml/network_security_config.xml), boucle locale comprise | Non signé par défaut |
+
+Sur l’émulateur Android, `10.0.2.2` désigne la boucle locale de l’hôte.
+Les exceptions Debug concernent uniquement `10.0.2.2`, `localhost` et
+`127.0.0.1`, sans sous-domaines. Le profil Docker local fonctionne en HTTP.
+
+<details>
+<summary><strong>Configurer HTTPS, compiler et vérifier une Release</strong></summary>
 
 Dans `backend/.env`, configurez `NODE_ENV=production`, `TLS_CERT_FILE` (chaîne
 de certificats PEM) et `TLS_KEY_FILE` (clé privée PEM hors dépôt). Utilisez
@@ -243,22 +324,13 @@ APK=app/android/app/build/outputs/apk/release/app-release.apk
 Uniquement après validation de l'empreinte, exécutez `adb install -r "$APK"`.
 L'artefact non signé de la CI ne convient pas à cette commande.
 
-## 3. Se connecter
+</details>
 
-Ces trois comptes étudiants sont des comptes fictifs publics du laboratoire.
-Ne réutilisez jamais leurs identifiants sur un autre service.
+<a id="verification"></a>
 
-| E-mail | Mot de passe |
-|---|---|
-| yassine.idrissi@etu.fstt.lab | Etudiant1! |
-| imane.tazi@etu.fstt.lab | Etudiant2! |
-| omar.chraibi@etu.fstt.lab | Etudiant3! |
+## Tests et intégration continue
 
-Les données sont fictives et réinitialisées à chaque redémarrage de l'API.
-
-## 4. Vérifications et intégration continue
-
-Depuis la racine, exécutez les contrôles locaux après installation des dépendances.
+Depuis la racine, après installation des dépendances des deux projets, exécutez les contrôles locaux.
 
 ```bash
 (cd backend && npm test && npm audit --omit=dev --audit-level=high)
@@ -266,10 +338,16 @@ Depuis la racine, exécutez les contrôles locaux après installation des dépen
 (cd app && npm audit --omit=dev --audit-level=high)
 ```
 
-### Workflow Security
+| Workflow | Déclenchement | Vérifications |
+| --- | --- | --- |
+| [Security](.github/workflows/security.yml) | Push, pull request ou lancement manuel | Gitleaks sur l’historique et deux audits npm de production |
+| [Build APK](.github/workflows/build-apk.yml) | Lancement manuel ou push sur `main` touchant `app/**`, `backend/**` ou le workflow de build | Audits npm, contrôle des chemins sensibles, compilation Release et présence du fichier de correspondance R8 |
 
-[security.yml](.github/workflows/security.yml) s'exécute à chaque push,
-pull request et lancement manuel. Les trois contrôles sont indépendants.
+L’artefact `fst-notes-release-unsigned-verification` sert à contrôler la
+compilation. Il doit être signé avec une clé dédiée avant installation.
+
+<details>
+<summary>Portée du scan Gitleaks et gestion des exceptions</summary>
 
 - **Gitleaks** analyse l'historique Git récupéré en profondeur complète.
   L'image 8.30.1 est fixée par son empreinte. Les règles par défaut sont
@@ -294,16 +372,29 @@ dans les règles de protection de la branche principale. Examinez toute
 modification du workflow ou des empreintes avant fusion. Le scan ne couvre
 pas les changements locaux non enregistrés dans Git.
 
-### Workflow Build APK
+Deux formes de lignes de test sont également autorisées par une règle
+contextuelle limitée au fichier `backend/test/security.test.js`. Le chemin
+et le contenu de la ligne doivent correspondre ensemble.
 
-[build-apk.yml](.github/workflows/build-apk.yml) conserve ses propres audits
-npm. Il contrôle les chemins sensibles suivis, compile la release sans clé
-de distribution et vérifie la sortie R8. L'artefact de vérification s'appelle
-`fst-notes-release-unsigned-verification`.
+</details>
 
-### Limites des preuves
+### Résultats observés et limites
+
+| Périmètre | Résultat documenté pour [`416415f`](https://github.com/salim-elbourmaki/fst-notes/tree/416415f) |
+| --- | --- |
+| Tests locaux | 7 tests serveur et 9 tests mobiles réussis. ESLint et TypeScript sans erreur signalée. |
+| Android 14 · API 34 | Connexion, consultation, restauration après arrêt et retour au formulaire après déconnexion sur émulateur Debug. |
+| GitHub Actions | [Security](https://github.com/salim-elbourmaki/fst-notes/actions/runs/51350079231) et [Build APK](https://github.com/salim-elbourmaki/fst-notes/actions/runs/51350079098) réussis après fusion sur `main`. |
 
 Les tests Jest simulent le stockage natif. La protection matérielle de la clé,
-le fonctionnement sur appareil, la connexion HTTPS Android avec un certificat
-reconnu et l'exécution de la release signée restent à confirmer. Une validation
-locale des workflows ne démontre pas leur exécution sur GitHub Actions.
+la validation HTTPS sur Android et l’exécution d’une Release signée restent
+à vérifier sur appareil. Les résultats locaux de Jest et du serveur sont
+distincts des contrôles exécutés par les workflows.
+
+---
+
+**EL BOURMAKI Salim** · **AMAZGHAR Mohamed**<br>
+Master en Sciences et Techniques — Systèmes Intelligents et Cybersécurité<br>
+Développement Sécurisé des Applications Mobiles · Encadrement **ZILI Hassan**
+
+[Icônes Skill Icons](https://github.com/tandpfun/skill-icons) · [OWASP MASVS](https://mas.owasp.org/MASVS/) · [OWASP MASTG](https://mas.owasp.org/MASTG/)
